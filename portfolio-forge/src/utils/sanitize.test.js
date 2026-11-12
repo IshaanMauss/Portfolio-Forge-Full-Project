@@ -37,3 +37,27 @@ test('keeps a hidden-on-page section that is switched on for the resume', () => 
   expect(out.blogPosts.items).toHaveLength(1);
   expect(out.customSections.items).toEqual([]);
 });
+
+describe('published copy stays within the Firestore rule limits', () => {
+  const full = () => ({
+    userName: 'A', userSubtitle: 'B', profilePicUrl: '', bio: 'x'.repeat(300),
+    location: { value: 'Pune', showOnPage: true }, address: { value: 'secret', showOnPage: true },
+    links: { linkedin: '', github: '', email: 'a@b.c' },
+    hardSkills: { showOnPage: true, items: ['a'] }, softSkills: { showOnPage: true, items: [] }, interests: { showOnPage: false, items: ['zzhobby'] },
+    certifications: { showOnPage: true, items: [] },
+    education: { college: { name: '', course: '', gradYear: '', showOnPage: true }, class12: { showOnPage: false, school: 'zzschool' }, class10: { showOnPage: false } },
+    projects: { showOnPage: true, items: [] }, portfolioLink: { value: '', showOnPage: true },
+    blogPosts: { showOnPage: false, showOnResume: false, items: [] }, customSections: { title: 'T', showOnPage: false, showOnResume: false, items: [] },
+    theme: { font: 'Poppins', backgroundColor: '#000', textColor: '#fff', accentColor: '#f0f', layout: 'standard', showConstellation: true, showBackdrop: true },
+    resume: { pageSize: 'a4', font: 'times', baseSize: 11, margin: 40, lineHeight: 1.3, accent: '#112233', order: ['summary'], hidden: [] },
+    undefinedField: undefined,
+  });
+  test('fewer than 40 top-level keys including the server timestamp, nothing undefined, address removed', () => {
+    const pub = sanitizeForPublic(full());
+    expect(Object.keys({ ...pub, publishedAt: 1 }).length).toBeLessThanOrEqual(40);
+    expect(JSON.stringify(pub)).not.toMatch(/zzhobby|zzschool|zzaddress/);
+    expect(Object.values(pub).includes(undefined)).toBe(false);
+    expect(pub.resume.font).toBe('times');
+    expect(pub.theme.showBackdrop).toBe(true);
+  });
+});

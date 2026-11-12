@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Portfolio Forge">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3e1d50"/><stop offset="1" stop-color="#1c0c28"/></linearGradient>
+    <linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4bee4"/><stop offset="1" stop-color="#ff965a"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="url(#bg)"/>
+  <path fill="url(#p)" fill-rule="evenodd" d="M30 22H52A18 18 0 0 1 52 58H46V78H30ZM46 33V47H52A7 7 0 0 0 52 33Z"/>
+  <path fill="#ff7a30" d="M76 13 78.5 21.5 87 24 78.5 26.5 76 35 73.5 26.5 65 24 73.5 21.5Z"/>
+</svg>

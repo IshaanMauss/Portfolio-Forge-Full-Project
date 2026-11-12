@@ -43,8 +43,12 @@ function render({ title, description, p, ld, body, type = 'website' }) {
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${SITE}/logo512.png" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${SITE}/og-image.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${esc(NAME)}: free portfolio and resume builder" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image" content="${SITE}/og-image.png" />`,
     `<meta name="twitter:title" content="${esc(title)}" />`,
     `<meta name="twitter:description" content="${esc(description)}" />`,
     ...ld.map((o) => `<script type="application/ld+json" data-prerender="1">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`),
@@ -75,7 +79,7 @@ content.guides.forEach((g) => {
   const p = `/guides/${g.slug}`;
   const body = `<article><h1>${esc(g.title)}</h1><p>Published ${esc(g.date)}</p>${g.sections.map((s) => `<section><h2>${esc(s.h)}</h2>${s.p.map((t) => `<p>${esc(t)}</p>`).join('')}</section>`).join('')}</article>`;
   const ld = [
-    { '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.description, datePublished: g.date, dateModified: g.date, mainEntityOfPage: abs(p), author: ORG, publisher: ORG, image: `${SITE}/logo512.png` },
+    { '@context': 'https://schema.org', '@type': 'Article', headline: g.title, description: g.description, datePublished: g.date, dateModified: g.date, mainEntityOfPage: abs(p), author: ORG, publisher: ORG, image: `${SITE}/og-image.png` },
     crumbs([['Home', '/'], ['Guides', '/guides'], [g.title, p]]),
   ];
   write(`guides/${g.slug}.html`, render({ title: `${g.title} – ${NAME}`, description: g.description, p, ld, body, type: 'article' }));

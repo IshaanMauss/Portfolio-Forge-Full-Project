@@ -25,7 +25,7 @@ export function buildJsonLd(key, page, extra = {}) {
   }
   if (key === 'article') {
     return [
-      { ...base, '@type': 'Article', headline: extra.title, description: extra.description, datePublished: extra.date, dateModified: extra.date, mainEntityOfPage: url, author: ORG, publisher: ORG, image: `${SITE_URL}/logo512.png` },
+      { ...base, '@type': 'Article', headline: extra.title, description: extra.description, datePublished: extra.date, dateModified: extra.date, mainEntityOfPage: url, author: ORG, publisher: ORG, image: `${SITE_URL}/og-image.png` },
       { ...base, ...crumbs([['Home', '/'], ['Guides', '/guides'], [extra.title, page.path]]) },
     ];
   }
@@ -65,8 +65,12 @@ export default function Seo({ page, title, description, path, noindex = false, a
       <meta property="og:title" content={t} />
       {d && <meta property="og:description" content={d} />}
       {!noindex && <meta property="og:url" content={url} />}
-      <meta property="og:image" content={`${SITE_URL}/logo512.png`} />
-      <meta name="twitter:card" content="summary" />
+      <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="Portfolio Forge: free portfolio and resume builder" />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
       <meta name="twitter:title" content={t} />
       {d && <meta name="twitter:description" content={d} />}
     </>
