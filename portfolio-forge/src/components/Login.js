@@ -12,8 +12,8 @@ import './Legal.css';
 const Hero3D = lazy(() => import('./Hero3D'));
 
 const FEATURES = [
-  { title: 'Many versions, one place', text: 'Keep a separate portfolio for each goal: jobs, freelance, college, a side project.' },
-  { title: 'Share in one tap', text: 'Every version gets its own public link, plus a text-based PDF resume.' },
+  { title: 'Tailored to your goal', text: 'Choose exactly which sections appear on your portfolio and on your resume: jobs, freelance, college or a side project.' },
+  { title: 'Share in one tap', text: 'Your portfolio gets its own public link, plus a text-based PDF resume.' },
   { title: 'Free and open source', text: 'No paywall for the editor. Read the code, fork it, improve it.' },
   { title: 'Made for every screen', text: 'Edit and preview on your phone as comfortably as on a laptop.' },
 ];
@@ -37,7 +37,7 @@ function Login() {
         <div className="hero-copy">
           <span className="login-badge rise" style={{ '--d': '0ms' }}>Free · Open source</span>
           <h1 className="rise" style={{ '--d': '80ms' }}>Build a portfolio for <em>every</em> goal.</h1>
-          <p className="rise" style={{ '--d': '160ms' }}>Create, tailor and share your portfolio and resume in minutes. One account, many versions, made for every screen.</p>
+          <p className="rise" style={{ '--d': '160ms' }}>Create, tailor and share your portfolio and resume in minutes. One account, a polished public page, made for every screen.</p>
           <button type="button" onClick={handleLogin} className="login-button google-btn rise" style={{ '--d': '240ms' }}>
             <FcGoogle size={22} aria-hidden="true" />
             Continue with Google
@@ -68,12 +68,12 @@ function Login() {
         <ol>
           <li><strong>Sign in with Google.</strong> No card and no paywall.</li>
           <li><strong>Fill in your details once.</strong> Import projects from your public GitHub repositories or an existing resume PDF, and polish wording with optional AI suggestions.</li>
-          <li><strong>Create a version for each goal.</strong> Choose which sections show on your portfolio and on your resume.</li>
+          <li><strong>Pick what to show.</strong> Choose which sections show on your portfolio and on your resume.</li>
           <li><strong>Publish and share.</strong> Get a public link and download a text-based PDF resume that applicant tracking systems can read.</li>
         </ol>
         <h2>Frequently asked questions</h2>
         <p><strong>Is it really free?</strong> Yes. The editor and tools are free and open source. To cover hosting, the free tools and guide pages may show ads in future, never inside the editor.</p>
-        <p><strong>Who can see my portfolio?</strong> Only you can see your draft. Only the version you click Save &amp; Publish on becomes public, and sections you hide are removed first.</p>
+        <p><strong>Who can see my portfolio?</strong> Only you can see your draft. Only what you publish with Save &amp; Publish becomes public, and sections you hide are removed first.</p>
         <p><strong>Can I delete my data?</strong> Yes. Export or permanently delete everything from your account page at any time.</p>
         <p><strong>Will the resume pass an ATS?</strong> The PDF is real text in a single column, which parsers read well. Use the <Link to="/tools/ats">ATS checker</Link> to test any resume, and read our <Link to="/guides">guides</Link> for advice on resumes and portfolios.</p>
       </section>

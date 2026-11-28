@@ -10,12 +10,12 @@ export default function About() {
     <main className="legal-page">
       <Seo page="about" />
       <h1>About {SITE_NAME}</h1>
-      <p>{SITE_NAME} is a free portfolio and resume builder. It exists because good job-search tools are often locked behind subscriptions, and because many people, especially students and early-career developers, need more than one version of themselves: one portfolio for jobs, another for freelance work, another for college applications.</p>
+      <p>{SITE_NAME} is a free portfolio and resume builder. It exists because good job-search tools are often locked behind subscriptions, and because many people, especially students and early-career developers, need a portfolio and resume they can tailor to a goal: jobs, freelance work or college applications.</p>
 
       <h2>What you can do here</h2>
       <ul>
-        <li>Write your portfolio once and keep separate versions for different goals.</li>
-        <li>Share each published version with its own public link.</li>
+        <li>Write your portfolio once and choose which sections to show for your goal.</li>
+        <li>Share your published portfolio with its own public link.</li>
         <li>Download a text-based PDF resume that applicant tracking systems can read.</li>
         <li>Check a resume with the <Link to="/tools/ats">ATS checker</Link>, and merge, rotate or sign PDFs with the <Link to="/tools/pdf">PDF editor</Link>. Both run in your browser and never upload your file.</li>
         <li>Read our <Link to="/guides">guides</Link> on resumes, portfolios and project write-ups.</li>
