@@ -6,6 +6,7 @@ import '@fontsource-variable/fraunces';
 import './styles/tokens.css';
 import './index.css';
 import App from './App';
+import './styles/mobile.css';
 import { applyTheme, getInitialTheme } from './utils/appTheme';
 
 applyTheme(getInitialTheme());
