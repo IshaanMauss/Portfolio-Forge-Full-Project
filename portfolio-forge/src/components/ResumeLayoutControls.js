@@ -1,4 +1,5 @@
 import React from 'react';
+import './ResumeLayoutControls.css';
 import { PAGE_SIZES, FONT_CHOICES, SECTION_LABELS, normalizeResumeSettings } from '../utils/resumePdf';
 
 // Controls for the downloadable resume PDF. Every value is re-validated by normalizeResumeSettings.
@@ -37,7 +38,7 @@ export default function ResumeLayoutControls({ value, onChange }) {
           <input type="color" value={s.accent} onChange={(e) => set({ accent: e.target.value })} />
         </label>
       </div>
-      <p className="muted rlc-title">Section order and visibility</p>
+      <p className="rlc-title">Section order and visibility</p>
       <ul className="rlc-order">
         {s.order.map((id, i) => (
           <li key={id} className={s.hidden.includes(id) ? 'off' : ''}>
@@ -50,7 +51,7 @@ export default function ResumeLayoutControls({ value, onChange }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="btn-secondary" onClick={() => onChange(normalizeResumeSettings({}))}>Reset to defaults</button>
+      <button type="button" className="rlc-reset" onClick={() => onChange(normalizeResumeSettings({}))}>Reset to defaults</button>
     </div>
   );
 }
