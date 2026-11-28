@@ -4,6 +4,7 @@ import { webcrypto } from 'node:crypto';
 import { buildMeta, injectMeta, parseRoute, escapeHtml, readStrings } from '../src/meta.js';
 import { verifyFirebaseToken } from '../src/auth.js';
 import { reserveQuota } from '../src/limits.js';
+import { summarize, validRating, castVote, isRatingPath } from '../src/ratings.js';
 import { validateInput, generate, readReply, isApiPath, MODELS, ROUTES } from '../src/ai.js';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
@@ -90,4 +91,22 @@ test('Worker serves AI both under /api/ and at the bare Worker URL the app uses'
   assert.equal(isApiPath('/enhance-project/'), true);
   assert.equal(isApiPath('/p/abc'), false);
   assert.equal(isApiPath('/enhance-other'), false);
+});
+
+const memKv = () => { const m = new Map(); return { get: async (k, t) => (m.has(k) ? (t === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), put: async (k, v) => { m.set(k, v); } }; };
+
+test('ratings: one vote per user, re-vote replaces, hidden below threshold', async () => {
+  const kv = memKv();
+  await castVote(kv, 'a', 5);
+  await castVote(kv, 'b', 3);
+  let agg = await castVote(kv, 'a', 1);
+  assert.deepEqual(agg, { count: 2, sum: 4 });
+  assert.deepEqual(summarize(agg, 50), { count: 2, public: false });
+  assert.deepEqual(summarize({ count: 60, sum: 255 }, 50), { count: 60, average: 4.3, public: true });
+});
+
+test('ratings: validation and path', () => {
+  assert.equal(validRating({ rating: 4 }), 4);
+  for (const bad of [0, 6, 2.5, 'x', null, undefined]) assert.equal(validRating({ rating: bad }), null);
+  assert.ok(isRatingPath('/api/rating') && isRatingPath('/api/rating/') && !isRatingPath('/api/ratings'));
 });

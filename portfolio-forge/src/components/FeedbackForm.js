@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { db } from '../firebase/config';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { toast } from 'react-toastify';
+import { submitRating } from '../api/ratingAPI';
 import './FeedbackForm.css';
 
 const MAX_COMMENT = 1000;
@@ -29,6 +30,7 @@ function FeedbackForm({ closeToast, portfolioOwnerId, currentUser }) {
         comment: text.slice(0, MAX_COMMENT),
         timestamp: serverTimestamp(),
       });
+      submitRating(rating);
       toast.success('Thank you for your feedback!');
       if (closeToast) closeToast();
       setRating(0);
