@@ -2,6 +2,7 @@ import React, { useState, Suspense, lazy } from 'react';
 import { PORTFOLIO_FONTS } from '../utils/fonts';
 import { auth, storage } from '../firebase/config';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import ImageCropper from './ImageCropper';
 import { toast } from 'react-toastify';
 import { getEnhancedText } from '../api/enhanceAPI';
 import { getEnhancedDescription } from '../api/suggestions';
@@ -29,6 +30,7 @@ function ControlPanel({ portfolioData, updatePortfolio }) {
   const [showResumePreview, setShowResumePreview] = useState(false);
   const [editing, setEditing] = useState({ field: null, index: null });
   const [isUploading, setIsUploading] = useState(false);
+  const [cropFile, setCropFile] = useState(null);
   const [aiLoading, setAiLoading] = useState({});
   const [suggestions, setSuggestions] = useState([]);
   const [activeSuggestionField, setActiveSuggestionField] = useState(null);
@@ -37,7 +39,8 @@ function ControlPanel({ portfolioData, updatePortfolio }) {
     return <aside className="controls-panel">Loading controls...</aside>;
   }
   
-  const handleProfilePicUpload = async (e) => {
+  // Step 1: validate the chosen file, then open the editor. Nothing is uploaded until the user confirms.
+  const handleProfilePicUpload = (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file || !auth.currentUser) return;
@@ -45,21 +48,28 @@ function ControlPanel({ portfolioData, updatePortfolio }) {
       toast.error('Please choose a PNG, JPEG or WebP image.');
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      toast.error('Image is too large. Maximum size is 2 MB.');
+    if (file.size > MAX_IMAGE_BYTES * 5) {
+      toast.error('Image is too large. Maximum size is 10 MB.');
       return;
     }
+    setCropFile(file);
+  };
+
+  // Step 2: upload the edited, already-small square picture.
+  const uploadAvatar = async (edited) => {
+    setCropFile(null);
+    if (!auth.currentUser) return;
     setIsUploading(true);
     const storageRef = ref(storage, `profilePictures/${auth.currentUser.uid}/avatar`);
     try {
       // One fixed file per user, replaced on each upload, so old pictures never pile up in storage.
-      // Shrink on the device first (max 800 px / ~200 KB): faster upload, less storage, less egress.
-      let body = file;
+      let body = edited;
       try {
         const { default: imageCompression } = await import('browser-image-compression');
-        body = await imageCompression(file, { maxSizeMB: 0.2, maxWidthOrHeight: 800, useWebWorker: true });
-      } catch (err) { body = file; }
-      await uploadBytes(storageRef, body, { contentType: body.type || file.type, cacheControl: 'public,max-age=3600' });
+        body = await imageCompression(edited, { maxSizeMB: 0.2, maxWidthOrHeight: 800, useWebWorker: true });
+      } catch (err) { body = edited; }
+      if (body.size >= MAX_IMAGE_BYTES) throw new Error('too large');
+      await uploadBytes(storageRef, body, { contentType: body.type || 'image/jpeg', cacheControl: 'public,max-age=3600' });
       const downloadURL = `${await getDownloadURL(storageRef)}&v=${Date.now()}`;
       updatePortfolio('profilePicUrl', downloadURL);
       toast.success("Profile picture updated!");
@@ -195,7 +205,9 @@ function ControlPanel({ portfolioData, updatePortfolio }) {
         <div className="profile-pic-area">
           {portfolioData.profilePicUrl && <img src={portfolioData.profilePicUrl} alt="Profile Preview" className="profile-pic-preview" referrerPolicy="no-referrer" />}
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleProfilePicUpload} disabled={isUploading} />
+          <small className="muted">You can crop, zoom and rotate before it is saved.</small>
           {isUploading && <p>Uploading...</p>}
+          {cropFile && <ImageCropper file={cropFile} onCancel={() => setCropFile(null)} onConfirm={uploadAvatar} />}
         </div>
         <label>Full Name</label>
         <input type="text" value={portfolioData.userName || ''} onChange={e => updatePortfolio('userName', e.target.value)} />
