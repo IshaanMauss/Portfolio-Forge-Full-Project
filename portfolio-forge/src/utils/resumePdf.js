@@ -197,7 +197,7 @@ export async function buildResumePdf(data, rawSettings) {
   // ---- header ----
   const name = clean(str(d.userName) || 'Your Name');
   const headerLines = [{ segs: [{ t: name, font: bold, size: base * 2.1, color: INK }], h: base * 2.1 * 1.2 }];
-  if (str(d.userSubtitle)) headerLines.push(...paragraph(str(d.userSubtitle), { size: base * 1.15, color: GREY }));
+  if (str(d.userSubtitle) && str(d.userSubtitle).trim() !== 'Your Professional Subtitle') headerLines.push(...paragraph(str(d.userSubtitle), { size: base * 1.15, color: GREY }));
   const parts = [];
   if (str(d.location?.value)) parts.push({ t: clean(str(d.location.value)) });
   if (str(d.links?.email)) parts.push({ t: clean(str(d.links.email)), url: asciiUrl(`mailto:${str(d.links.email)}`) });

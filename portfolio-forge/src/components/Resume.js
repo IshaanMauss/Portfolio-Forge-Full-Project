@@ -82,15 +82,17 @@ function Resume() {
       )}
       <div id="resume-content" className={`resume-container ${applyTheme ? 'theme-applied' : ''}`} style={showPdf ? { display: 'none' } : (applyTheme ? dynamicStyles : {})}>
         <header className="resume-header">
-          {imageToDisplay && <img id="resume-profile-pic" src={imageToDisplay} alt="Profile" referrerPolicy="no-referrer" crossOrigin="anonymous" className="profile-pic-resume" />}
+          {imageToDisplay && <img id="resume-profile-pic" src={imageToDisplay} alt="Profile" referrerPolicy="no-referrer" className="profile-pic-resume" />}
           <h1>{userName}</h1>
-          <p className="subtitle">{userSubtitle}</p>
+          {userSubtitle && userSubtitle.trim() !== 'Your Professional Subtitle' && <p className="subtitle">{userSubtitle}</p>}
           <div className="contact-info">
-            {location?.value && <span>{location.value}</span>}
-            {links?.email && <> | <a id="email-link" href={`mailto:${links.email}`}>{links.email}</a></>}
-            {links?.linkedin && <> | <a id="linkedin-link" href={formatUrl(links.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a></>}
-            {links?.github && <> | <a id="github-link" href={formatUrl(links.github)} target="_blank" rel="noopener noreferrer">GitHub</a></>}
-            {portfolioLink?.showOnPage !== false && portfolioLink?.value && <> | <a id="portfolio-link" href={formatUrl(portfolioLink.value)} target="_blank" rel="noopener noreferrer">Portfolio</a></>}
+            {[
+              location?.value && <span key="loc">{location.value}</span>,
+              links?.email && <a key="em" id="email-link" href={`mailto:${links.email}`}>{links.email}</a>,
+              links?.linkedin && <a key="li" id="linkedin-link" href={formatUrl(links.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a>,
+              links?.github && <a key="gh" id="github-link" href={formatUrl(links.github)} target="_blank" rel="noopener noreferrer">GitHub</a>,
+              portfolioLink?.showOnPage !== false && portfolioLink?.value && <a key="pf" id="portfolio-link" href={formatUrl(portfolioLink.value)} target="_blank" rel="noopener noreferrer">Portfolio</a>,
+            ].filter(Boolean).map((item, i) => (<React.Fragment key={item.key}>{i > 0 && ' | '}{item}</React.Fragment>))}
           </div>
         </header>
         <main className="resume-main">
