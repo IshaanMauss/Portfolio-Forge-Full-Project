@@ -1,8 +1,9 @@
+import { createPortal } from 'react-dom';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { coverScale, clampOffset, MIN_ZOOM, MAX_ZOOM } from '../utils/cropMath';
 import './ImageCropper.css';
 
-const PREVIEW = 320;
+const PREVIEW = 480;
 const OUTPUT = 800;
 const DEFAULTS = { zoom: 1, ox: 0, oy: 0, rotation: 0, flip: false, brightness: 100, contrast: 100 };
 
@@ -73,10 +74,10 @@ export default function ImageCropper({ file, onCancel, onConfirm }) {
     return { ...next, ...clampOffset({ w: img.width, h: img.height, rotation: next.rotation, size: PREVIEW, zoom: next.zoom, ox: next.ox, oy: next.oy }) };
   });
 
-  const onPointerDown = (e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, ox: s.ox, oy: s.oy }; };
+  const onPointerDown = (e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, ox: s.ox, oy: s.oy, w: e.currentTarget.getBoundingClientRect().width || PREVIEW }; };
   const onPointerMove = (e) => {
     if (!drag.current) return;
-    update({ ox: drag.current.ox + (e.clientX - drag.current.x) / PREVIEW, oy: drag.current.oy + (e.clientY - drag.current.y) / PREVIEW });
+    update({ ox: drag.current.ox + (e.clientX - drag.current.x) / drag.current.w, oy: drag.current.oy + (e.clientY - drag.current.y) / drag.current.w });
   };
   const onPointerUp = () => { drag.current = null; };
   const onWheel = (e) => update({ zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s.zoom - e.deltaY * 0.002)) });
@@ -95,36 +96,41 @@ export default function ImageCropper({ file, onCancel, onConfirm }) {
     out.toBlob((blob) => { setBusy(false); if (blob) onConfirm(blob); else setFailed(true); }, 'image/jpeg', 0.9);
   };
 
-  return (
+  const modal = (
     <div className="crop-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="crop-dialog" role="dialog" aria-modal="true" aria-label="Edit profile picture" tabIndex={-1} ref={dialogRef} onKeyDown={onKeyNudge}>
-        <h3>Edit your picture</h3>
+        <div className="crop-head">
+          <h3>Edit your picture</h3>
+          <button type="button" className="crop-x" onClick={onCancel} aria-label="Close without saving">✕</button>
+        </div>
         {failed ? <p className="crop-error">This image could not be opened. Try a different PNG, JPEG or WebP file.</p> : (
           <>
-            <div className="crop-stage" style={{ width: PREVIEW, height: PREVIEW }}>
-              <canvas ref={canvasRef} width={PREVIEW} height={PREVIEW} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} aria-label="Drag to reposition, scroll to zoom" />
-              <div className="crop-mask" aria-hidden="true" />
-              {!ready && <div className="crop-loading">Loading…</div>}
-            </div>
-            <p className="crop-hint">Drag to reposition. Scroll or use the slider to zoom. The circle is how it appears on your portfolio.</p>
-            <div className="crop-controls">
-              <label>Zoom
-                <input type="range" min={MIN_ZOOM} max={MAX_ZOOM} step="0.01" value={s.zoom} onChange={(e) => update({ zoom: Number(e.target.value) })} />
-              </label>
-              <label>Brightness
-                <input type="range" min="60" max="140" step="1" value={s.brightness} onChange={(e) => update({ brightness: Number(e.target.value) })} />
-              </label>
-              <label>Contrast
-                <input type="range" min="60" max="140" step="1" value={s.contrast} onChange={(e) => update({ contrast: Number(e.target.value) })} />
-              </label>
-              <div className="crop-tools">
-                <button type="button" onClick={() => update({ rotation: (s.rotation + 270) % 360 })}>⟲ Rotate left</button>
-                <button type="button" onClick={() => update({ rotation: (s.rotation + 90) % 360 })}>⟳ Rotate right</button>
-                <button type="button" onClick={() => update({ flip: !s.flip })} aria-pressed={s.flip}>⇋ Flip</button>
-                <button type="button" onClick={() => setS(DEFAULTS)}>Reset</button>
+            <div className="crop-body">
+              <div className="crop-stage">
+                <canvas ref={canvasRef} width={PREVIEW} height={PREVIEW} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} aria-label="Drag to reposition, scroll to zoom" />
+                <div className="crop-mask" aria-hidden="true" />
+                {!ready && <div className="crop-loading">Loading…</div>}
+              </div>
+              <div className="crop-side">
+                <p className="crop-hint">Drag to move · scroll or slide to zoom. The circle is how it appears on your portfolio.</p>
+                <div className="crop-row">
+                  <span aria-hidden="true">🔍</span>
+                  <input type="range" aria-label="Zoom" min={MIN_ZOOM} max={MAX_ZOOM} step="0.01" value={s.zoom} onChange={(e) => update({ zoom: Number(e.target.value) })} />
+                </div>
+                <div className="crop-tools">
+                  <button type="button" onClick={() => update({ rotation: (s.rotation + 270) % 360 })}>⟲ Left</button>
+                  <button type="button" onClick={() => update({ rotation: (s.rotation + 90) % 360 })}>⟳ Right</button>
+                  <button type="button" onClick={() => update({ flip: !s.flip })} aria-pressed={s.flip}>⇋ Flip</button>
+                  <button type="button" onClick={() => setS(DEFAULTS)}>Reset</button>
+                </div>
+                <details className="crop-adjust">
+                  <summary>Brightness &amp; contrast</summary>
+                  <label>Brightness<input type="range" min="60" max="140" step="1" value={s.brightness} onChange={(e) => update({ brightness: Number(e.target.value) })} /></label>
+                  <label>Contrast<input type="range" min="60" max="140" step="1" value={s.contrast} onChange={(e) => update({ contrast: Number(e.target.value) })} /></label>
+                </details>
+                <p className="crop-privacy">Saved as a clean 800 × 800 copy. Camera details such as location are removed.</p>
               </div>
             </div>
-            <p className="crop-privacy">The saved picture is a clean 800 × 800 copy. Camera details such as location are not included.</p>
           </>
         )}
         <div className="crop-actions">
@@ -134,4 +140,6 @@ export default function ImageCropper({ file, onCancel, onConfirm }) {
       </div>
     </div>
   );
+  // Rendered on <body> so no editor-panel styles can reach it.
+  return createPortal(modal, document.body);
 }
