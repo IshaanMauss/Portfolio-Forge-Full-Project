@@ -98,10 +98,10 @@ describe('feedback', () => {
     await assertFails(setDoc(doc(alice(), 'feedback/e'), { ...good(), extra: 'x' }));
     await assertFails(setDoc(doc(alice(), 'feedback/f'), { ...good(), timestamp: new Date('2020-01-01') }));
   });
-  test('read: owner and admin only; delete: owner only; update: never', async () => {
+  test('read: owner only (not even an admin claim); delete: owner only; update: never', async () => {
     await seed((db) => setDoc(doc(db, 'feedback/f1'), { portfolioContextId: 'p', submitterId: 'alice', submitterEmail: 'a@b.c', rating: 5, comment: 'x', timestamp: 1 }));
     await assertSucceeds(getDoc(doc(alice(), 'feedback/f1')));
-    await assertSucceeds(getDoc(doc(admin(), 'feedback/f1')));
+    await assertFails(getDoc(doc(admin(), 'feedback/f1')));
     await assertFails(getDoc(doc(bob(), 'feedback/f1')));
     await assertFails(getDoc(doc(anon(), 'feedback/f1')));
     await assertFails(updateDoc(doc(alice(), 'feedback/f1'), { rating: 1 }));

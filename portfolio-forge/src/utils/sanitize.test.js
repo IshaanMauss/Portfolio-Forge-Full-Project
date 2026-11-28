@@ -58,6 +58,7 @@ describe('published copy stays within the Firestore rule limits', () => {
     expect(JSON.stringify(pub)).not.toMatch(/zzhobby|zzschool|zzaddress/);
     expect(Object.values(pub).includes(undefined)).toBe(false);
     expect(pub.resume.font).toBe('times');
-    expect(pub.theme.showBackdrop).toBe(true);
+    expect(pub.theme.showBackdrop).toBeUndefined(); // removed features never reach the public copy
+    expect(pub.theme.showConstellation).toBeUndefined();
   });
 });

@@ -7,8 +7,6 @@ import { safeUrl, safeColor } from '../utils/escape';
 import { PORTFOLIO_FONTS, fontQuery } from '../utils/fonts';
 import Seo from '../seo/Seo';
 import './PublicPortfolio.css';
-const Constellation3D = lazy(() => import('./Constellation3D'));
-const ParticleField = lazy(() => import('./ParticleField'));
 const FeedbackToast = lazy(() => import('./FeedbackToast'));
 
 
@@ -143,14 +141,6 @@ function PublicPortfolio() {
           </div>
         )}
       </header>
-
-      {theme.showBackdrop && (
-        <Suspense fallback={null}><ParticleField variant="page" word={(userName || 'HELLO').split(' ')[0]} colorA={accent} colorB={safeColor(theme.textColor, '#ffffff')} background={bg} /></Suspense>
-      )}
-
-      {theme.showConstellation && (
-        <Suspense fallback={null}><Constellation3D data={portfolioData} /></Suspense>
-      )}
 
       <div className="main-content-public">
         <main className="main-column-public">

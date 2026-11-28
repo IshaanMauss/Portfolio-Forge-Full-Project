@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 const KNOWN = [
   'REACT_APP_FIREBASE_API_KEY', 'REACT_APP_FIREBASE_AUTH_DOMAIN', 'REACT_APP_FIREBASE_PROJECT_ID',
   'REACT_APP_FIREBASE_STORAGE_BUCKET', 'REACT_APP_FIREBASE_MESSAGING_SENDER_ID', 'REACT_APP_FIREBASE_APP_ID',
-  'REACT_APP_FIREBASE_MEASUREMENT_ID', 'REACT_APP_CONTACT_EMAIL', 'REACT_APP_AI_URL', 'REACT_APP_SITE_URL',
+  'REACT_APP_FIREBASE_MEASUREMENT_ID', 'REACT_APP_CONTACT_EMAIL', 'REACT_APP_AI_URL', 'REACT_APP_SITE_URL', 'REACT_APP_APPCHECK_SITE_KEY',
 ];
 
 export default defineConfig(({ mode }) => {
@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react({ include: /\.(js|jsx)$/ })],
     // The code base keeps JSX in .js files.
-    esbuild: { loader: 'jsx', include: /src\/.*\.jsx?$/, exclude: [] },
+    esbuild: { loader: 'jsx', include: /src\/.*\.jsx?$/, exclude: [], legalComments: 'none', drop: mode === 'production' ? ['console', 'debugger'] : [] },
     optimizeDeps: { esbuildOptions: { loader: { '.js': 'jsx' } } },
     define: { 'process.env': JSON.stringify(processEnv) },
     server: { port: 3000, open: false },

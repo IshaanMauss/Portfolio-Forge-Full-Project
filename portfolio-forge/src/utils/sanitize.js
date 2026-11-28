@@ -24,6 +24,7 @@ export function sanitizeForPublic(portfolio) {
 
   delete out.address; // never published, even if "show" was on
   delete out.profilePicDataUrl; // legacy field
+  if (out.theme) { delete out.theme.showBackdrop; delete out.theme.showConstellation; } // removed features
 
   LIST_SECTIONS.forEach((key) => {
     if (!out[key]) return;

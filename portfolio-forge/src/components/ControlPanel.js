@@ -8,7 +8,6 @@ import { getEnhancedText } from '../api/enhanceAPI';
 import { getEnhancedDescription } from '../api/suggestions';
 import ToggleSwitch from './ToggleSwitch';
 import ImportPanel from './ImportPanel';
-import FeedbackAdmin from './FeedbackAdmin';
 import { FEATURES } from '../utils/features';
 import { PORTFOLIO_PALETTES } from '../utils/palettes';
 
@@ -384,8 +383,6 @@ function ControlPanel({ portfolioData, updatePortfolio }) {
             </button>
           ))}
         </div>
-        <ToggleSwitch label="Living 3D particle backdrop (morphs as visitors scroll)" checked={portfolioData.theme?.showBackdrop || false} onChange={() => updatePortfolio('theme.showBackdrop', !portfolioData.theme?.showBackdrop)} />
-        <ToggleSwitch label="3D constellation on my public page" checked={portfolioData.theme?.showConstellation || false} onChange={() => updatePortfolio('theme.showConstellation', !portfolioData.theme?.showConstellation)} />
         <label>Font</label>
         <select value={portfolioData.theme?.font || 'Poppins'} onChange={e => updatePortfolio('theme.font', e.target.value)}>
           {Object.keys(PORTFOLIO_FONTS).map((f) => <option key={f} value={f}>{f}</option>)}
@@ -402,7 +399,6 @@ function ControlPanel({ portfolioData, updatePortfolio }) {
         <label>Accent Color</label>
         <input type="color" value={portfolioData.theme?.accentColor || '#64ffda'} onChange={e => updatePortfolio('theme.accentColor', e.target.value)} />
       </details>
-      <FeedbackAdmin />
     </aside>
   );
 }
