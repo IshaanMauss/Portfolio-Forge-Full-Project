@@ -7,10 +7,14 @@ compatibility_date = "2025-01-01"
 [ai]
 binding = "AI"
 
+# Request logs and errors in the Cloudflare dashboard (Workers, then portfolio-forge, then Observability).
+[observability]
+enabled = true
+
 # Create with:  npx wrangler kv namespace create LIMITS   then paste the id below.
 [[kv_namespaces]]
 binding = "LIMITS"
-id = "0c4a1709b9464438bbd0c492c4bad994"
+id = "837e369d93d24bed86e77b4969c7441b"
 
 [vars]
 # Where the built React app is hosted (Firebase Hosting).

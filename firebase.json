@@ -10,10 +10,6 @@
     ],
     "rewrites": [
       {
-        "source": "/api_v2/**",
-        "function": "api_v2"
-      },
-      {
         "source": "**",
         "destination": "/app.html"
       }

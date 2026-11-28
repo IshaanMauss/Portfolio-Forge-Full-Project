@@ -10,7 +10,7 @@ ATS-friendly PDF resume.
 * Multiple portfolio versions, each with a private goal note
 * Autosaved private drafts; **Save & Publish** writes a sanitized public copy
 * Public portfolio `/p/<uid>/<version>` and web resume `/resume/<uid>/<version>`
-* Text-based PDF (browser print) plus a quick image PDF fallback
+* Text-based PDF resume (real text, ATS friendly) with layout controls and live preview
 * AI bio/project polish (Cloudflare Workers AI) with login + daily limits
 
 ## Free tools (no login, run in your browser)
@@ -18,13 +18,12 @@ ATS-friendly PDF resume.
 * **ATS resume checker** (`/tools/ats`): estimates parser-friendliness and job-description keyword match
 * **PDF editor** (`/tools/pdf`): merge, reorder, rotate, add text, sign. Files never leave your device
 * **Import**: from a resume PDF or from public GitHub repositories (with evidence for each generated bullet)
-* **3D constellation** of projects and skills on your public page (opt-in) with PNG export
 * **Job tracker**, private to you, with CSV export
 * Account page: export or permanently delete your data. Privacy and Terms pages included
 
 > Multiple portfolio versions are implemented but paused in the UI (`src/utils/features.js`).
 
-See `docs/ARCHITECTURE.md`, `docs/COMPLIANCE.md` and `SECURITY.md`.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (where everything runs), [docs/OPERATIONS.md](docs/OPERATIONS.md) (monitoring and runbook), [CHANGELOG.md](CHANGELOG.md), `docs/COMPLIANCE.md` and `SECURITY.md`.
 
 ## Architecture & security model
 
@@ -59,7 +58,7 @@ AI backend (optional locally): set the secrets and run `firebase emulators:start
 
 ```bash
 cd portfolio-forge && npm ci && npm run build && cd ..
-firebase deploy                   # hosting, functions, firestore + storage rules
+firebase deploy --only hosting,firestore:rules,storage
 gsutil cors set portfolio-forge/cors.json gs://<your-bucket>   # one-time, for image CORS
 ```
 

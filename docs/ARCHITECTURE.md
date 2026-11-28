@@ -1,84 +1,77 @@
 # Architecture
 
-Portfolio Forge is a client-heavy single-page app (React 19, React Router 7) on Firebase.
-This document states what is **implemented**, and separately what is **planned**.
+Portfolio Forge is a React single-page app on Firebase, with one small Cloudflare Worker next to it.
+Everything below describes what is **deployed today**.
 
-## System overview
+## Where everything lives
+
+| Piece | What it is | Where it runs | Source in this repo |
+| --- | --- | --- | --- |
+| Frontend | React 19 + Vite build (static files) | **Firebase Hosting**, project `portfolio-forge-4e0a9`, `https://portfolio-forge-4e0a9.web.app` | `portfolio-forge/` |
+| Login | Google sign-in | **Firebase Authentication** | `portfolio-forge/src/firebase/config.js` |
+| Database | Drafts, public copies, job tracker, feedback | **Cloud Firestore** (Spark plan), access decided by `firestore.rules` | `firestore.rules` |
+| File storage | Profile pictures only | **Firebase Storage**, access decided by `storage.rules` | `storage.rules` |
+| Backend (the only server code) | AI polish, star ratings, link previews, health check | **Cloudflare Worker** `portfolio-forge` at `https://portfolio-forge.ishaan-forge.workers.dev` | `portfolio-forge-worker/` |
+| Worker state | Daily AI counters, one-vote-per-user rating data | **Cloudflare KV** namespace `LIMITS` | `portfolio-forge-worker/wrangler.toml` |
+| AI model | Text polish | **Cloudflare Workers AI** (Llama 3.1 8B, fallback Llama 3.2 3B) | `portfolio-forge-worker/src/ai.js` |
+| Free tools | ATS checker, PDF editor | The visitor's browser only. No upload, no server | `portfolio-forge/src/components/` |
+| Source code | | GitHub | `IshaanMauss/Portfolio-Forge-Full-Project` |
+
+`portfolio-forge-backend/` is an older Python Cloud Function for AI. It is **not deployed** (Cloud
+Functions need a paid Firebase plan) and is kept only for reference. The Worker replaced it.
 
 ```
-Browser (SPA)
- ├─ Editor / public pages ── Firebase Auth (Google) ── Firestore (rules-enforced) ── Storage (rules-enforced)
- ├─ Tools: ATS checker, PDF editor ── run 100% in the browser (pdf.js, pdf-lib). No upload, no server.
- └─ AI assist (optional) ── Cloud Function / Worker ── Cloudflare Workers AI
+Visitor / user browser
+ ├─ static files ────────────── Firebase Hosting (CDN)
+ ├─ sign in ─────────────────── Firebase Authentication
+ ├─ read/write own data ─────── Firestore + Storage  (every request checked by security rules)
+ ├─ AI polish / star rating ─── Cloudflare Worker ── Workers AI, KV   (Firebase ID token checked)
+ └─ ATS checker, PDF editor ─── runs entirely in the browser
 ```
 
-## Data model and trust boundaries (implemented)
+## Data model and trust boundaries
 
 | Data | Location | Read | Write |
 | --- | --- | --- | --- |
 | Editable draft | `portfolios/{uid}` | owner | owner |
-| Public copy (sanitised) | `published/{uid}`, `published/{uid}/versions/{id}` | anyone | owner |
-| Profile picture | Storage `profilePictures/{uid}/*` (image, < 2 MB) | anyone | owner |
-| AI counters (Cloud Function path) | `aiUsage/*` | nobody | server only |
-| Job tracker | `tracker/{uid}` | owner | owner |
+| Public copy (sanitised) | `published/{uid}`, `published/{uid}/versions/{id}` | anyone, by exact id only (no listing) | owner |
+| Job tracker | `tracker/{uid}` | owner | owner (200-entry cap) |
+| Feedback | `feedback/{uid}` (one per user) | the author only | the author only, strict shape |
+| Profile picture | Storage `profilePictures/{uid}/*` (image, under 2 MB) | anyone | owner |
+| AI counters, ratings | Worker KV | Worker only | Worker only |
 
-Design rule: **the browser is untrusted.** Authorisation lives in `firestore.rules` and `storage.rules`,
-not in the UI. A draft never becomes public unless the owner publishes; `sanitizeForPublic` strips
-hidden sections, the address and version names before the public copy is written.
+The browser is untrusted. Authorisation is in the rules and the Worker, never only in the UI.
+A draft becomes public only when the owner clicks Save & Publish, and `sanitizeForPublic` removes
+hidden sections, the address and version names first. The maintainer reads feedback in the Firebase
+console, which is outside the rules.
 
-## Security controls (implemented)
+## Security controls
 
-- Owner-only rules for private data; deny-by-default for everything else.
-- All user text is escaped (`escapeHtml`), URLs allow-listed (`safeUrl`), colours validated (`safeColor`).
-- Live preview runs in a sandboxed iframe (`sandbox=""`): no scripts, no same-origin access.
-- PDF parsing uses `isEvalSupported:false` (blocks the known pdf.js font-eval exploit path).
-- AI endpoint: Firebase ID token required, per-user and global daily quotas in Firestore transactions,
-  CORS allow-list, secrets via Secret Manager, `max_instances` cap.
-- Uploads: type and size validated in the client **and** enforced in Storage rules.
-- Secrets never ship to the client; Firebase web config is public by design and restricted by rules
-  and API-key referrer restrictions.
+- Owner-only rules for private data, deny by default, rules tests in `rules-tests/` (run in CI).
+- Enforced Content-Security-Policy and other headers in `firebase.json`; no inline scripts.
+- User text is escaped, URLs are allow-listed (`safeUrl`), colours validated (`safeColor`).
+- The live preview runs in a sandboxed iframe.
+- Worker: Firebase ID token verified, per-user and global daily limits, CORS allow-list.
+- Optional Firebase App Check (set `REACT_APP_APPCHECK_SITE_KEY`).
+- Production build removes `console` calls and ships no source maps.
+- Security does not depend on hiding the code. The repository is public.
 
-Security does **not** rely on hiding the source. The repository is public; every control above must
-hold for an attacker who has read all the code.
+## Performance and cost
 
-## Performance and cost design (implemented)
+- Route-level code splitting; fonts self-hosted; hashed assets cached for a year, HTML always revalidated.
+- Autosave is debounced and writes only when something changed; Save & Publish skips a redundant draft write.
+- Public pages are read in one round trip. Link previews read four fields and are cached at the edge.
+- Heavy tools run in the browser, so they cost nothing per use.
 
-- Route-level code splitting: the 3D hero (three.js), PDF engines and legal pages are lazy chunks, so the
-  editor's first load stays small. The PDF worker (~1 MB) loads only on the PDF tools.
-- Fonts are self-hosted variable fonts (no third-party font request for the app shell).
-- The 3D scene pauses when off-screen or the tab is hidden, caps pixel ratio, and respects
-  `prefers-reduced-motion`.
-- Autosave is debounced (3 s) and only writes when the data changed; publishing is one batched write.
-- Heavy work (ATS parsing, PDF editing) is client-side: zero server cost and zero egress per use.
+## SEO
 
-## Edge Worker (implemented, needs deploying)
+Public pages (home, guides, about, legal, tools) are pre-rendered to static HTML at build time with
+titles, descriptions, canonical links and JSON-LD, plus `sitemap.xml` and `robots.txt`. User portfolios
+render in the browser; the Worker injects the right title, description and image for link previews.
 
-`portfolio-forge-worker/` sits in front of the app on a custom domain: injects Open Graph tags for shared
-portfolio links, adds HTTP security headers (nosniff, Referrer-Policy, Permissions-Policy, HSTS), and hosts
-the AI gateway (Firebase token check, per-user and global quotas, Workers AI binding). See its README.
+## Not built yet
 
-## Client-side features
-
-- ATS checker v2: parser view with confidence, phrase-aware job matching, evidence vs skills-only terms,
-  before/after comparison.
-- Import: resume PDF parser and GitHub import (public repos, deterministic, evidence per bullet).
-  See `docs/GITHUB_IMPORT.md`.
-- 3D constellation on the public portfolio (opt-in): lazy-loaded, drag/tap, reduced-motion safe, PNG export.
-- Job tracker: private `tracker/{uid}` document (owner-only rules, 200-entry cap, debounced writes),
-  included in data export and account deletion.
-
-## Planned (not implemented yet)
-
-- Firebase App Check to reject non-app clients.
-- A Content-Security-Policy (needs a pass over fonts, Firebase and the 3D scene before enforcing).
-- `/u/username` vanity URLs and server-rendered pages (previews are covered by the Worker for now).
-- Caching headers and CDN rules for static assets and published pages.
-- Staging Firebase project and automated rules tests with the emulator.
-- Multiple portfolio versions per account (code exists; UI paused behind `FEATURES.multiVersion`).
-
-## Repository map
-
-- `portfolio-forge/` the React app. `src/utils` holds the tested pure logic (normalise, sanitise, escape,
-  ATS scoring, PDF export).
-- `portfolio-forge-backend/` the optional AI function.
-- `firestore.rules`, `storage.rules`, `firebase.json` deployment config.
+- Custom domain, Search Console, AdSense.
+- Email job tracker (needs a domain for Cloudflare Email Routing).
+- Multiple portfolio versions (code exists, switched off in `src/utils/features.js`).
+- A staging Firebase project.

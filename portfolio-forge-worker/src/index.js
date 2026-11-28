@@ -114,6 +114,12 @@ async function handlePage(request, env, ctx, url) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/health') {
+      // Uptime check: proves the Worker runs and its KV store answers. No user data, nothing cached.
+      let kv = true;
+      try { await env.LIMITS.get('health-probe'); } catch (e) { kv = false; }
+      return json({ ok: kv, kv, time: new Date().toISOString() }, kv ? 200 : 503);
+    }
     if (isRatingPath(url.pathname)) return handleRating(request, env);
     if (isApiPath(url.pathname)) return handleApi(request, env, url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
