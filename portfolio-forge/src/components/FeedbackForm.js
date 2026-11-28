@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { db } from '../firebase/config';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { toast } from 'react-toastify';
 import { submitRating } from '../api/ratingAPI';
 import './FeedbackForm.css';
@@ -13,6 +13,7 @@ function FeedbackForm({ closeToast, portfolioOwnerId, currentUser }) {
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const inFlight = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,9 +21,12 @@ function FeedbackForm({ closeToast, portfolioOwnerId, currentUser }) {
     if (rating === 0) { toast.warn('Please select a star rating.'); return; }
     const text = comment.trim();
     if (!text) { toast.warn('Please leave a comment.'); return; }
+    if (inFlight.current) return;
+    inFlight.current = true;
     setIsSubmitting(true);
     try {
-      await addDoc(collection(db, 'feedback'), {
+      // One entry per user (id = uid): sending twice overwrites instead of duplicating.
+      await setDoc(doc(db, 'feedback', currentUser.uid), {
         portfolioContextId: String(portfolioOwnerId || '').slice(0, 128),
         submitterId: currentUser.uid,
         submitterEmail: currentUser.email || '',
@@ -39,6 +43,7 @@ function FeedbackForm({ closeToast, portfolioOwnerId, currentUser }) {
       console.error('Error submitting feedback:', error);
       toast.error('Could not submit feedback. Please try again later.');
     } finally {
+      inFlight.current = false;
       setIsSubmitting(false);
     }
   };

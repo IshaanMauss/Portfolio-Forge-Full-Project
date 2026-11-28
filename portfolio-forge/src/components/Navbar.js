@@ -61,7 +61,7 @@ const DeleteConfirmToast = ({ closeToast, onConfirm, portfolioName }) => (
 
 // --- NAVBAR COMPONENT ---
 
-function Navbar({ user, handleSave, unpublished, portfolioData, setPortfolioData, activePortfolio, setActivePortfolio, handleDeleteVersion }) {
+function Navbar({ user, handleSave, unpublished, portfolioData, setPortfolioData, activePortfolio, setActivePortfolio, handleDeleteVersion, saving }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -159,10 +159,12 @@ function Navbar({ user, handleSave, unpublished, portfolioData, setPortfolioData
           {user && isDashboard && (
             <button
               onClick={handleSave}
+              disabled={saving}
+              aria-busy={saving}
               className="nav-cta"
               title={unpublished ? 'You have unpublished changes' : 'Everything is published'}
             >
-              Save &amp; Publish{unpublished ? ' •' : ''}
+              {saving ? 'Saving…' : <>Save &amp; Publish{unpublished ? ' •' : ''}</>}
             </button>
           )}
           {(

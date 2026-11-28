@@ -9,7 +9,7 @@ import Navbar from './components/Navbar';
 import ConsentBanner from './components/ConsentBanner';
 import Dashboard from './components/Dashboard';
 import Login from './components/Login';
-import { publishAll, hasPublished } from './utils/publish';
+import { publishAll, hasPublished, resetPublishCleanup } from './utils/publish';
 import { normalizeData } from './utils/normalize';
 import './App.css';
 
@@ -101,6 +101,8 @@ function App() {
   const lastDraftSnapshot = useRef(null);
   const lastPublishedSnapshot = useRef(null);
   const draftPending = useRef(false);
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const autosaveTimer = useRef(null);
 
   const snapshotOf = (data, active) => JSON.stringify({ data, active });
@@ -222,6 +224,7 @@ function App() {
       return { ...prev, meta: { ...prev.meta, versions: newVersions }, portfolios: newPortfolios };
     });
     setActivePortfolio('default');
+    resetPublishCleanup(user?.uid);
     toast.success(`Deleted "${versionName}". Click Save & Publish to make it permanent.`);
   };
 
@@ -229,20 +232,28 @@ function App() {
   // really removed) AND publish the sanitized public copies.
   const handleSave = async () => {
     if (!user) return toast.error('You must be logged in to save.');
+    // Single-flight: a double click (or Enter + click) must not start a second save.
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
     try {
       clearTimeout(autosaveTimer.current);
-      const payload = buildDocument(portfolioData, activePortfolio);
-      await setDoc(doc(db, 'portfolios', user.uid), payload);
-      await publishAll(user.uid, payload);
       const snap = snapshotOf(portfolioData, activePortfolio);
+      const payload = buildDocument(portfolioData, activePortfolio);
+      // The draft is already stored when autosave got there first: skip the redundant write.
+      if (snap !== lastDraftSnapshot.current) await setDoc(doc(db, 'portfolios', user.uid), payload);
+      await publishAll(user.uid, payload);
       lastDraftSnapshot.current = snap;
       lastPublishedSnapshot.current = snap;
       draftPending.current = false;
       setUnpublished(false);
-      toast.success('Saved and published!');
+      toast.success('Saved and published!', { toastId: 'saved' });
     } catch (error) {
       console.error('Error saving data:', error);
-      toast.error('There was an error saving your portfolio.');
+      toast.error('There was an error saving your portfolio.', { toastId: 'save-error' });
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -255,6 +266,7 @@ function App() {
       <Navbar
         user={user}
         handleSave={handleSave}
+        saving={saving}
         unpublished={unpublished}
         portfolioData={portfolioData}
         setPortfolioData={setPortfolioData}

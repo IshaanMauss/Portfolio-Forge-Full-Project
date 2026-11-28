@@ -47,21 +47,23 @@ service cloud.firestore {
     // bypasses these rules. Each user can read and delete only their own entries, so export/erasure
     // on the Account page works.
     match /feedback/{feedbackId} {
-      allow create: if request.auth != null
-                    && request.resource.data.keys().hasOnly(['portfolioContextId', 'submitterId', 'submitterEmail', 'rating', 'comment', 'timestamp'])
-                    && request.resource.data.submitterId == request.auth.uid
-                    && request.resource.data.rating is int
-                    && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
-                    && request.resource.data.comment is string
-                    && request.resource.data.comment.size() > 0 && request.resource.data.comment.size() <= 1000
-                    && request.resource.data.portfolioContextId is string
-                    && request.resource.data.portfolioContextId.size() <= 128
-                    && request.resource.data.submitterEmail is string
-                    && request.resource.data.submitterEmail.size() <= 320
-                    && request.resource.data.timestamp == request.time;
-      allow read: if request.auth != null && resource.data.submitterId == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.submitterId == request.auth.uid;
-      allow update: if false;
+      function validFeedback() {
+        return request.resource.data.keys().hasOnly(['portfolioContextId', 'submitterId', 'submitterEmail', 'rating', 'comment', 'timestamp'])
+            && request.resource.data.submitterId == request.auth.uid
+            && request.resource.data.rating is int
+            && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+            && request.resource.data.comment is string
+            && request.resource.data.comment.size() > 0 && request.resource.data.comment.size() <= 1000
+            && request.resource.data.portfolioContextId is string
+            && request.resource.data.portfolioContextId.size() <= 128
+            && request.resource.data.submitterEmail is string
+            && request.resource.data.submitterEmail.size() <= 320
+            && request.resource.data.timestamp == request.time;
+      }
+      // One entry per user: the document id is the author's uid, so a repeat submit replaces it and the
+      // collection can never grow faster than the number of users.
+      allow create, update: if request.auth != null && feedbackId == request.auth.uid && validFeedback();
+      allow read, delete: if request.auth != null && resource.data.submitterId == request.auth.uid;
     }
 
     // AI usage counters are written by the Cloud Function (Admin SDK) only.

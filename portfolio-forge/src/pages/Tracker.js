@@ -15,20 +15,24 @@ function Tracker({ user }) {
   const [filter, setFilter] = useState('all');
   const saveTimer = useRef(null);
   const loaded = useRef(false);
+  const lastSaved = useRef('');
 
   useEffect(() => {
     if (!user) return;
     getDoc(doc(db, 'tracker', user.uid))
-      .then((s) => { setJobs(normalizeJobs(s.exists() ? s.data().jobs : [])); loaded.current = true; })
+      .then((s) => { const list = normalizeJobs(s.exists() ? s.data().jobs : []); lastSaved.current = JSON.stringify(list); setJobs(list); loaded.current = true; })
       .catch(() => { toast.error('Could not load your tracker.'); setJobs([]); });
   }, [user]);
 
   // Debounced save: one write per burst of edits.
   useEffect(() => {
     if (!user || !loaded.current || jobs === null) return undefined;
+    // Nothing is written when the list equals what was loaded or last saved (no write on page open).
+    const snap = JSON.stringify(jobs);
+    if (snap === lastSaved.current) return undefined;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      setDoc(doc(db, 'tracker', user.uid), { jobs: JSON.parse(JSON.stringify(jobs)) }).catch(() => toast.error('Could not save changes.'));
+      setDoc(doc(db, 'tracker', user.uid), { jobs: JSON.parse(snap) }).then(() => { lastSaved.current = snap; }).catch(() => toast.error('Could not save changes.'));
     }, 1500);
     return () => clearTimeout(saveTimer.current);
   }, [jobs, user]);
@@ -40,7 +44,11 @@ function Tracker({ user }) {
     e.preventDefault();
     if (!form.company.trim() && !form.role.trim()) { toast.info('Add a company or role.'); return; }
     if (jobs.length >= MAX_JOBS) { toast.warn(`The tracker holds up to ${MAX_JOBS} jobs.`); return; }
-    setJobs([newJob(form), ...jobs]);
+    const job = newJob(form);
+    const top = jobs[0];
+    // A double click or double Enter must not add the same application twice.
+    if (top && top.company === job.company && top.role === job.role && top.url === job.url && Date.now() - top.updatedAt < 3000) return;
+    setJobs([job, ...jobs]);
     setForm({ company: '', role: '', url: '', deadline: '' });
   };
   const patch = (id, fn) => setJobs(jobs.map((j) => (j.id === id ? { ...fn(j), updatedAt: Date.now() } : j)));

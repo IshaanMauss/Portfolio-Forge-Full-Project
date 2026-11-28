@@ -84,19 +84,25 @@ describe('public copies: published/{uid}', () => {
 describe('feedback', () => {
   const good = (uid = 'alice') => ({ portfolioContextId: 'p1', submitterId: uid, submitterEmail: 'a@b.c', rating: 5, comment: 'Nice', timestamp: serverTimestamp() });
   test('signed-in user can create a valid entry for themselves', async () => {
-    await assertSucceeds(setDoc(doc(alice(), 'feedback/f1'), good()));
+    await assertSucceeds(setDoc(doc(alice(), 'feedback/alice'), good()));
+  });
+  test('one entry per user: id must be the uid; a repeat submit replaces it', async () => {
+    await assertFails(setDoc(doc(alice(), 'feedback/random-id'), good()));
+    await assertFails(setDoc(doc(bob(), 'feedback/alice'), good('bob')));
+    await assertSucceeds(setDoc(doc(alice(), 'feedback/alice'), good()));
+    await assertSucceeds(setDoc(doc(alice(), 'feedback/alice'), { ...good(), rating: 3 }));
   });
   test('anonymous users and spoofed submitters are rejected', async () => {
-    await assertFails(setDoc(doc(anon(), 'feedback/f1'), good()));
-    await assertFails(setDoc(doc(bob(), 'feedback/f1'), good('alice')));
+    await assertFails(setDoc(doc(anon(), 'feedback/alice'), good()));
+    await assertFails(setDoc(doc(bob(), 'feedback/bob'), good('alice')));
   });
   test('shape and size limits are enforced', async () => {
-    await assertFails(setDoc(doc(alice(), 'feedback/a'), { ...good(), rating: 6 }));
-    await assertFails(setDoc(doc(alice(), 'feedback/b'), { ...good(), rating: 4.5 }));
-    await assertFails(setDoc(doc(alice(), 'feedback/c'), { ...good(), comment: '' }));
-    await assertFails(setDoc(doc(alice(), 'feedback/d'), { ...good(), comment: 'x'.repeat(1001) }));
-    await assertFails(setDoc(doc(alice(), 'feedback/e'), { ...good(), extra: 'x' }));
-    await assertFails(setDoc(doc(alice(), 'feedback/f'), { ...good(), timestamp: new Date('2020-01-01') }));
+    await assertFails(setDoc(doc(alice(), 'feedback/alice'), { ...good(), rating: 6 }));
+    await assertFails(setDoc(doc(alice(), 'feedback/alice'), { ...good(), rating: 4.5 }));
+    await assertFails(setDoc(doc(alice(), 'feedback/alice'), { ...good(), comment: '' }));
+    await assertFails(setDoc(doc(alice(), 'feedback/alice'), { ...good(), comment: 'x'.repeat(1001) }));
+    await assertFails(setDoc(doc(alice(), 'feedback/alice'), { ...good(), extra: 'x' }));
+    await assertFails(setDoc(doc(alice(), 'feedback/alice'), { ...good(), timestamp: new Date('2020-01-01') }));
   });
   test('read: owner only (not even an admin claim); delete: owner only; update: never', async () => {
     await seed((db) => setDoc(doc(db, 'feedback/f1'), { portfolioContextId: 'p', submitterId: 'alice', submitterEmail: 'a@b.c', rating: 5, comment: 'x', timestamp: 1 }));

@@ -5,11 +5,16 @@ import { sanitizeForPublic } from './sanitize';
 // Writes a sanitized copy of every version to the public `published` area and
 // removes published copies of versions that no longer exist.
 // NOTE: version names and goals are intentionally NOT published.
+// Stale published versions are looked up once per session (and again after a version is deleted),
+// not on every save: listing the collection costs one read per version each time.
+const cleaned = new Set();
+export const resetPublishCleanup = (uid) => { if (uid) cleaned.delete(uid); else cleaned.clear(); };
+
 export async function publishAll(uid, data) {
   const versions = data.meta?.versions || [{ id: 'default', name: 'Main Portfolio' }];
   const activeVersion = data.meta?.activeVersion || 'default';
 
-  const existing = await getDocs(collection(db, 'published', uid, 'versions'));
+  const existing = cleaned.has(uid) ? null : await getDocs(collection(db, 'published', uid, 'versions'));
   const batch = writeBatch(db);
   const keep = new Set();
 
@@ -23,7 +28,7 @@ export async function publishAll(uid, data) {
     });
   });
 
-  existing.forEach((d) => {
+  if (existing) existing.forEach((d) => {
     if (!keep.has(d.id)) batch.delete(d.ref);
   });
 
@@ -33,6 +38,7 @@ export async function publishAll(uid, data) {
   });
 
   await batch.commit();
+  cleaned.add(uid);
 }
 
 export async function hasPublished(uid) {

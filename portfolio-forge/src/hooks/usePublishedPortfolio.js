@@ -13,9 +13,14 @@ export function usePublishedPortfolio(userId, versionId) {
     (async () => {
       try {
         if (!userId) throw new Error('Missing user id');
-        const metaSnap = await getDoc(doc(db, 'published', userId));
-        const version = versionId || (metaSnap.exists() && metaSnap.data().activeVersion) || 'default';
-        const snap = await getDoc(doc(db, 'published', userId, 'versions', version));
+        // The meta doc and the default version are requested together; a second read happens only when
+        // the owner's active version is something else.
+        const [metaSnap, defaultSnap] = await Promise.all([
+          versionId ? null : getDoc(doc(db, 'published', userId)),
+          getDoc(doc(db, 'published', userId, 'versions', versionId || 'default')),
+        ]);
+        const active = versionId || (metaSnap && metaSnap.exists() && metaSnap.data().activeVersion) || 'default';
+        const snap = active === (versionId || 'default') ? defaultSnap : await getDoc(doc(db, 'published', userId, 'versions', active));
         if (!cancelled) {
           setState({ data: snap.exists() ? snap.data() : null, loading: false, error: null });
         }
