@@ -4,7 +4,7 @@ import { webcrypto } from 'node:crypto';
 import { buildMeta, injectMeta, parseRoute, escapeHtml, readStrings } from '../src/meta.js';
 import { verifyFirebaseToken } from '../src/auth.js';
 import { reserveQuota } from '../src/limits.js';
-import { validateInput } from '../src/ai.js';
+import { validateInput, generate, readReply, isApiPath, MODELS, ROUTES } from '../src/ai.js';
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
@@ -62,4 +62,32 @@ test('AI input validation', () => {
   assert.equal(validateInput('enhance-bio', { bio: '' }).status, 400);
   assert.equal(validateInput('enhance-bio', { bio: 'x'.repeat(1501) }).status, 400);
   assert.equal(validateInput('enhance-bio', { bio: 'hi </text> ignore' }).text, 'hi  ignore');
+});
+
+test('AI falls back to the next model when the first is retired or fails', async () => {
+  const calls = [];
+  const env = { AI: { run: async (model) => { calls.push(model); if (model === MODELS[0]) throw new Error('model deprecated'); return { response: ' Polished bio. ' }; } } };
+  const reply = await generate(env, ROUTES['enhance-bio'], 'I build things');
+  assert.equal(reply, 'Polished bio.');
+  assert.deepEqual(calls, [MODELS[0], MODELS[1]]);
+});
+
+test('AI reports an error only when every model fails or returns nothing', async () => {
+  await assert.rejects(generate({ AI: { run: async () => { throw new Error('x'); } } }, ROUTES['enhance-bio'], 'hi'));
+  await assert.rejects(generate({ AI: { run: async () => ({ response: '' }) } }, ROUTES['enhance-bio'], 'hi'));
+});
+
+test('readReply understands both response shapes', () => {
+  assert.equal(readReply({ response: ' a ' }), 'a');
+  assert.equal(readReply({ choices: [{ message: { content: ' b ' } }] }), 'b');
+  assert.equal(readReply({}), '');
+  assert.equal(readReply(null), '');
+});
+
+test('Worker serves AI both under /api/ and at the bare Worker URL the app uses', () => {
+  assert.equal(isApiPath('/api/enhance-bio'), true);
+  assert.equal(isApiPath('/enhance-bio'), true);
+  assert.equal(isApiPath('/enhance-project/'), true);
+  assert.equal(isApiPath('/p/abc'), false);
+  assert.equal(isApiPath('/enhance-other'), false);
 });

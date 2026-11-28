@@ -1,7 +1,7 @@
 import { ID_RE, buildMeta, injectMeta, parseRoute, readStrings } from './meta.js';
 import { verifyFirebaseToken } from './auth.js';
 import { reserveQuota } from './limits.js';
-import { validateInput, generate } from './ai.js';
+import { validateInput, generate, isApiPath } from './ai.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -95,7 +95,7 @@ async function handlePage(request, env, ctx, url) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) return handleApi(request, env, url);
+    if (isApiPath(url.pathname)) return handleApi(request, env, url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
     return handlePage(request, env, ctx, url);
   },

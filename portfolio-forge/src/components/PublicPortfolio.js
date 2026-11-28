@@ -6,10 +6,26 @@ import { usePublishedPortfolio } from '../hooks/usePublishedPortfolio';
 import { safeUrl, safeColor } from '../utils/escape';
 import { PORTFOLIO_FONTS, fontQuery } from '../utils/fonts';
 import Seo from '../seo/Seo';
+import './PublicPortfolio.css';
 const Constellation3D = lazy(() => import('./Constellation3D'));
 const ParticleField = lazy(() => import('./ParticleField'));
 const FeedbackToast = lazy(() => import('./FeedbackToast'));
 
+
+// Starter text from a brand-new portfolio: never shown to visitors.
+const PLACEHOLDERS = ['Your Professional Subtitle', 'A brief description about yourself.'];
+const real = (v) => { const t = typeof v === 'string' ? v.trim() : ''; return t && !PLACEHOLDERS.includes(t) ? t : ''; };
+
+const Icon = ({ d, size = 18 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const ICONS = {
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  pin: 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  github: 'M9 19c-4 1.2-4-2-6-2m12 4v-3.5a3 3 0 00-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 00-1.3-3.2 4.3 4.3 0 00-.1-3.2s-1-.3-3.4 1.3a11.7 11.7 0 00-6.2 0C6.3 2.5 5.3 2.8 5.3 2.8a4.3 4.3 0 00-.1 3.2A4.6 4.6 0 003.9 9.2c0 4.7 2.8 5.7 5.5 6a3 3 0 00-.8 2.3V21',
+  linkedin: 'M4 9h4v11H4zM6 4a2 2 0 110 4 2 2 0 010-4zM10 9h3.8v1.6c.6-1 1.9-1.9 3.8-1.9 3.6 0 4.4 2.3 4.4 5.4V20h-4v-5.2c0-1.3 0-2.9-1.8-2.9S14 13.3 14 14.7V20h-4z',
+  arrow: 'M7 17L17 7M8 7h9v9',
+};
 
 function PublicPortfolio() {
   const { userId, versionId } = useParams();
@@ -66,45 +82,70 @@ function PublicPortfolio() {
   const layoutClass = theme.layout === 'compact' ? 'layout-compact' : 'layout-standard';
   const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(currentPageUrl)}`;
 
-  // --- THE FIX: Check if there's at least one link to show the contact section ---
+  const subtitle = real(userSubtitle);
+  const about = real(bio);
+  const projectItems = (projects?.items || []).filter((p) => p && (p.title || p.description));
+  const certItems = (certifications?.items || []).filter((c) => c && c.name);
+  const blogItems = (blogPosts?.items || []).filter((p) => p && (p.title || p.content));
+  const customItems = (customSections?.items || []).filter((i) => i && (i.title || i.content));
+  const list = (o) => (o?.showOnPage && (o.items || []).length ? o.items : []);
+  const hard = list(hardSkills); const soft = list(softSkills); const hobbies = list(interests);
+  const edu = education || {};
+  const hasEdu = edu.college?.showOnPage || edu.class12?.showOnPage || edu.class10?.showOnPage;
   const showContactSection = links?.email || links?.linkedin || links?.github;
+  const accent = safeColor(theme.accentColor, '#64ffda');
+  const bg = safeColor(theme.backgroundColor, '#0a192f');
 
   const font = PORTFOLIO_FONTS[theme.font] ? theme.font : 'Poppins';
   const containerStyle = {
-    backgroundColor: safeColor(theme.backgroundColor, '#0a192f'),
+    backgroundColor: bg,
     color: safeColor(theme.textColor, '#ccd6f6'),
     fontFamily: `'${font}', system-ui, sans-serif`,
-    '--pf-accent': safeColor(theme.accentColor, '#64ffda'),
+    '--pf-accent': accent,
+    '--pf-bg': bg,
   };
+  let step = 0;
+  const rise = () => ({ '--d': `${Math.min(step++, 10) * 70}ms` });
+  const isOwner = currentUser && currentUser.uid === userId;
+
+  const Chips = ({ items }) => (<ul className="skills-list-public">{items.map((s) => <li key={s}>{s}</li>)}</ul>);
+  const Block = ({ title, className = '', children }) => (
+    <section className={`section-public rise-in ${className}`} style={rise()}><h3>{title}</h3>{children}</section>
+  );
 
   return (
     <div className={`public-portfolio-container ${layoutClass}`} style={containerStyle}>
-      <Seo title={`${userName || 'Portfolio'}${userSubtitle ? ' – ' + userSubtitle : ''}`} description={(bio || '').slice(0, 160)} path={`/p/${userId}${versionId ? '/' + versionId : ''}`} noindex={(bio || '').trim().length < 60} />
+      <Seo title={`${userName || 'Portfolio'}${subtitle ? ' – ' + subtitle : ''}`} description={about.slice(0, 160)} path={`/p/${userId}${versionId ? '/' + versionId : ''}`} noindex={about.length < 60} />
       <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${fontQuery(font)}&display=swap`} precedence="default" />
-      <header className="hero-public">
+      <div className="pf-glow" aria-hidden="true" />
+      <header className="hero-public rise-in" style={rise()}>
         <div className="hero-main-content">
-          {profilePicUrl && <img src={profilePicUrl} alt="Profile" referrerPolicy="no-referrer" className="profile-pic-public" style={{ borderColor: theme.accentColor }}/>}
+          {profilePicUrl && <img src={profilePicUrl} alt={userName ? `${userName}, profile photo` : 'Profile photo'} referrerPolicy="no-referrer" className="profile-pic-public" />}
           <div className="hero-text">
             <h1>{userName}</h1>
-            <h2 style={{ color: theme.accentColor }}>{userSubtitle}</h2>
-            {location?.showOnPage && <p className="location-public">{location.value}</p>}
+            {subtitle && <h2>{subtitle}</h2>}
+            <div className="hero-meta">
+              {location?.showOnPage && location.value && <span className="meta-pill"><Icon d={ICONS.pin} size={15} />{location.value}</span>}
+              {links?.email && <a className="meta-pill" href={`mailto:${links.email}`}><Icon d={ICONS.mail} size={15} />Email me</a>}
+              {links?.github && <a className="meta-pill" href={formatUrl(links.github)} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.github} size={15} />GitHub</a>}
+              {links?.linkedin && <a className="meta-pill" href={formatUrl(links.linkedin)} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.linkedin} size={15} />LinkedIn</a>}
+            </div>
             {portfolioLink?.showOnPage !== false && portfolioLink?.value && safeUrl(portfolioLink.value) && (
-              <a href={safeUrl(portfolioLink.value)} target="_blank" rel="noopener noreferrer" className="portfolio-link-btn-public" style={{ backgroundColor: theme.accentColor, color: theme.backgroundColor }}>View My Works</a>
+              <a href={safeUrl(portfolioLink.value)} target="_blank" rel="noopener noreferrer" className="portfolio-link-btn-public">View my works <Icon d={ICONS.arrow} size={16} /></a>
             )}
           </div>
         </div>
-        <div className="hero-actions">
-          {currentUser && currentUser.uid === userId && (
+        {isOwner && (
+          <div className="hero-actions">
             <a href={linkedInShareUrl} onClick={() => { try { sessionStorage.setItem('linkedin_share_initiated', 'true'); } catch (e) { /* ignore */ } }} target="_blank" rel="noopener noreferrer" className="linkedin-share-btn">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18px" height="18px"><path d="M20.5 2h-17A1.5 1.5 0 002 3.5v17A1.5 1.5 0 003.5 22h17a1.5 1.5 0 001.5-1.5v-17A1.5 1.5 0 0020.5 2zM8 19H5v-9h3zM6.5 8.25A1.75 1.75 0 118.25 6.5 1.75 1.75 0 016.5 8.25zM19 19h-3v-4.75c0-1.4-1.2-2.5-2.5-2.5S11 12.85 11 14.25V19h-3v-9h2.9v1.3a3.11 3.11 0 012.6-1.4c2.5 0 4.5 2.2 4.5 5.1V19z"></path></svg>
-              Share on LinkedIn
+              <Icon d={ICONS.linkedin} size={16} /> Share on LinkedIn
             </a>
-          )}
-        </div>
+          </div>
+        )}
       </header>
 
       {theme.showBackdrop && (
-        <Suspense fallback={null}><ParticleField variant="page" word={(userName || 'HELLO').split(' ')[0]} colorA={safeColor(theme.accentColor, '#64ffda')} colorB={safeColor(theme.textColor, '#ffffff')} background={safeColor(theme.backgroundColor, '#0a192f')} /></Suspense>
+        <Suspense fallback={null}><ParticleField variant="page" word={(userName || 'HELLO').split(' ')[0]} colorA={accent} colorB={safeColor(theme.textColor, '#ffffff')} background={bg} /></Suspense>
       )}
 
       {theme.showConstellation && (
@@ -113,49 +154,69 @@ function PublicPortfolio() {
 
       <div className="main-content-public">
         <main className="main-column-public">
-          <section className="section-public about-section"><h3 style={{ borderBottomColor: theme.accentColor }}>About Me</h3><p>{bio}</p></section>
-          {projects?.showOnPage && <section className="section-public projects-section"><h3 style={{ borderBottomColor: theme.accentColor }}>Projects</h3><div className="grid-container">{projects.items.map((p, i) => (<div key={i} className="item-card-public"><h4>{p.title}</h4><p>{p.description}</p><div className="project-links-public">{p.liveUrl && <a href={formatUrl(p.liveUrl)} target="_blank" rel="noopener noreferrer">Live Demo</a>}{p.githubUrl && <a href={formatUrl(p.githubUrl)} target="_blank" rel="noopener noreferrer">GitHub</a>}</div></div>))}</div></section>}
-          {certifications?.showOnPage && certifications.items.length > 0 && <section className="section-public certifications-section"><h3 style={{ borderBottomColor: theme.accentColor }}>Certifications</h3><div className="grid-container">{certifications.items.map((c, i) => (<div key={i} className="item-card-public"><h4>{c.name}</h4><p>{c.issuer}</p></div>))}</div></section>}
-          {blogPosts?.showOnPage && <section className="section-public blog-section-public"><h3 style={{ borderBottomColor: theme.accentColor }}>Blog Posts</h3><div className="grid-container">{blogPosts.items.map((p, i) => (<div key={i} className="item-card-public"><h4>{p.title}</h4><p>{p.content}</p></div>))}</div></section>}
-          {customSections?.showOnPage && customSections.items.length > 0 && <section className="section-public custom-section"><h3 style={{ borderBottomColor: theme.accentColor }}>{customSections.title || 'Custom Section'}</h3><div className="grid-container">{customSections.items.map((item, i) => (<div key={i} className="item-card-public"><h4>{item.title}</h4><p>{item.content}</p></div>))}</div></section>}
+          {about && <Block title="About me" className="about-section"><p className="about-text">{about}</p></Block>}
+          {projects?.showOnPage && projectItems.length > 0 && (
+            <Block title="Projects" className="projects-section">
+              <div className="grid-container">{projectItems.map((p, i) => (
+                <article key={i} className="item-card-public project-card">
+                  <h4>{p.title}</h4>
+                  {p.description && <p>{p.description}</p>}
+                  {(p.liveUrl || p.githubUrl) && (
+                    <div className="project-links-public">
+                      {p.liveUrl && <a href={formatUrl(p.liveUrl)} target="_blank" rel="noopener noreferrer">Live demo <Icon d={ICONS.arrow} size={14} /></a>}
+                      {p.githubUrl && <a href={formatUrl(p.githubUrl)} target="_blank" rel="noopener noreferrer">Source <Icon d={ICONS.arrow} size={14} /></a>}
+                    </div>
+                  )}
+                </article>
+              ))}</div>
+            </Block>
+          )}
+          {certifications?.showOnPage && certItems.length > 0 && (
+            <Block title="Certifications" className="certifications-section"><div className="grid-container">{certItems.map((c, i) => (<article key={i} className="item-card-public"><h4>{c.name}</h4>{c.issuer && <p>{c.issuer}</p>}</article>))}</div></Block>
+          )}
+          {blogPosts?.showOnPage && blogItems.length > 0 && (
+            <Block title="Writing" className="blog-section-public"><div className="grid-container">{blogItems.map((p, i) => (<article key={i} className="item-card-public"><h4>{p.title}</h4><p>{p.content}</p></article>))}</div></Block>
+          )}
+          {customSections?.showOnPage && customItems.length > 0 && (
+            <Block title={customSections.title || 'More'} className="custom-section"><div className="grid-container">{customItems.map((item, i) => (<article key={i} className="item-card-public"><h4>{item.title}</h4><p>{item.content}</p></article>))}</div></Block>
+          )}
         </main>
         <aside className="sidebar-column-public">
-          {/* --- THE FIX IS HERE --- */}
           {showContactSection && (
-            <section className="section-public card-public contact-section">
+            <section className="section-public card-public contact-section rise-in" style={rise()}>
               <h4>Contact</h4>
-              {links?.email && <a href={`mailto:${links.email}`}>{links.email}</a>}
-              {links?.linkedin && <a href={formatUrl(links.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a>}
-              {links?.github && <a href={formatUrl(links.github)} target="_blank" rel="noopener noreferrer">GitHub</a>}
+              {links?.email && <a href={`mailto:${links.email}`}><Icon d={ICONS.mail} /><span>{links.email}</span></a>}
+              {links?.linkedin && <a href={formatUrl(links.linkedin)} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.linkedin} /><span>LinkedIn</span></a>}
+              {links?.github && <a href={formatUrl(links.github)} target="_blank" rel="noopener noreferrer"><Icon d={ICONS.github} /><span>GitHub</span></a>}
             </section>
           )}
-          {hardSkills?.showOnPage && <section className="section-public card-public hardskills-section"><h4>Hard Skills</h4><ul className="skills-list-public">{hardSkills.items.map(s => <li key={s} style={{ backgroundColor: theme.accentColor, color: theme.backgroundColor }}>{s}</li>)}</ul></section>}
-          {softSkills?.showOnPage && <section className="section-public card-public softskills-section"><h4>Soft Skills</h4><ul className="skills-list-public">{softSkills.items.map(s => <li key={s} style={{ backgroundColor: theme.accentColor, color: theme.backgroundColor }}>{s}</li>)}</ul></section>}
-          {interests?.showOnPage && <section className="section-public card-public interests-section"><h4>Interests & Hobbies</h4><ul className="skills-list-public">{interests.items.map(i => <li key={i} style={{ backgroundColor: theme.accentColor, color: theme.backgroundColor }}>{i}</li>)}</ul></section>}
-          {(education?.college?.showOnPage || education?.class12?.showOnPage || education?.class10?.showOnPage) && (
-            <section className="section-public card-public education-section">
+          {hard.length > 0 && <section className="section-public card-public hardskills-section rise-in" style={rise()}><h4>Hard skills</h4><Chips items={hard} /></section>}
+          {soft.length > 0 && <section className="section-public card-public softskills-section rise-in" style={rise()}><h4>Soft skills</h4><Chips items={soft} /></section>}
+          {hobbies.length > 0 && <section className="section-public card-public interests-section rise-in" style={rise()}><h4>Interests</h4><Chips items={hobbies} /></section>}
+          {hasEdu && (
+            <section className="section-public card-public education-section rise-in" style={rise()}>
               <h4>Education</h4>
-              <div className="grid-container education-grid">
-                {education.college?.showOnPage && (
-                  <div className="item-card-public">
-                    <strong>{education.college.name}</strong>
-                    <p>{education.college.course} - {education.college.gradYear}
-                      {isFutureYear(education.college.gradYear) && <span className="expected-year"> (Expected)</span>}
+              <div className="education-grid">
+                {edu.college?.showOnPage && (
+                  <div className="item-card-public edu-item">
+                    <strong>{edu.college.name}</strong>
+                    <p>{[edu.college.course, edu.college.gradYear].filter(Boolean).join(' · ')}
+                      {isFutureYear(edu.college.gradYear) && <span className="expected-year">Expected</span>}
                     </p>
                   </div>
                 )}
-                {education.class12?.showOnPage && (
-                  <div className="item-card-public">
-                    <strong>Class XII - {education.class12.board}</strong>
-                    <p>{education.class12.school}, {education.class12.passingYear}</p>
-                    <p>Percentage: {education.class12.percentage}%</p>
+                {edu.class12?.showOnPage && (
+                  <div className="item-card-public edu-item">
+                    <strong>Class XII{edu.class12.board ? ` · ${edu.class12.board}` : ''}</strong>
+                    <p>{[edu.class12.school, edu.class12.passingYear].filter(Boolean).join(', ')}</p>
+                    {edu.class12.percentage && <p>{edu.class12.percentage}%</p>}
                   </div>
                 )}
-                {education.class10?.showOnPage && (
-                  <div className="item-card-public">
-                    <strong>Class X - {education.class10.board}</strong>
-                    <p>{education.class10.school}, {education.class10.passingYear}</p>
-                    <p>Percentage: {education.class10.percentage}%</p>
+                {edu.class10?.showOnPage && (
+                  <div className="item-card-public edu-item">
+                    <strong>Class X{edu.class10.board ? ` · ${edu.class10.board}` : ''}</strong>
+                    <p>{[edu.class10.school, edu.class10.passingYear].filter(Boolean).join(', ')}</p>
+                    {edu.class10.percentage && <p>{edu.class10.percentage}%</p>}
                   </div>
                 )}
               </div>

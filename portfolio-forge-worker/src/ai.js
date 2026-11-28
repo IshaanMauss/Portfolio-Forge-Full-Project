@@ -1,4 +1,8 @@
-export const MODEL = '@cf/mistral/mistral-7b-instruct-v0.1';
+// Cloudflare retires Workers AI models regularly (mistral-7b-instruct-v0.1 ended 30 May 2026, which silently broke
+// AI enhance). Try the best model first and fall back to a smaller one, so one retirement never kills the feature.
+// Check https://developers.cloudflare.com/workers-ai/models/ every few months.
+export const MODELS = ['@cf/meta/llama-3.1-8b-instruct-fp8', '@cf/meta/llama-3.2-3b-instruct'];
+export const MODEL = MODELS[0];
 export const MAX_INPUT_CHARS = 1500;
 
 export const ROUTES = {
@@ -22,12 +26,28 @@ export function validateInput(route, body) {
   return { spec, text: text.replace(/<\/?text>/gi, '') };
 }
 
+// Different models answer in different shapes: {response} or an OpenAI-style {choices:[{message:{content}}]}.
+export function readReply(out) {
+  const text = out?.response ?? out?.choices?.[0]?.message?.content ?? out?.result?.response ?? '';
+  return typeof text === 'string' ? text.trim() : '';
+}
+
 export async function generate(env, spec, text) {
-  const out = await env.AI.run(MODEL, {
-    messages: [{ role: 'system', content: spec.system }, { role: 'user', content: `<text>${text}</text>` }],
-    max_tokens: 300,
-  });
-  const reply = String(out?.response || '').trim();
-  if (!reply) throw new Error('empty');
-  return reply;
+  const messages = [{ role: 'system', content: spec.system }, { role: 'user', content: `<text>${text}</text>` }];
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      const reply = readReply(await env.AI.run(model, { messages, max_tokens: 300 }));
+      if (reply) return reply;
+      lastError = new Error('empty');
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('no model available');
+}
+
+// The app may call the Worker as /api/enhance-bio or, with a bare Worker URL, /enhance-bio. Accept both.
+export function isApiPath(pathname) {
+  return pathname.startsWith('/api/') || /^\/enhance-(bio|project)\/?$/.test(pathname);
 }
